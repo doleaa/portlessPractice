@@ -1,0 +1,30 @@
+{
+  "name": "portlesspractice",
+  "version": "1.0.0",
+  "description": "",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/doleaa/portlessPractice.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/doleaa/portlessPractice/issues"
+  },
+  "homepage": "https://github.com/doleaa/portlessPractice#readme",
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
