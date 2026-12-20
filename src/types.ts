@@ -34,17 +34,23 @@ export const PackageStatus = {
 export type PackageStatus = (typeof PackageStatus)[keyof typeof PackageStatus];
 
 export type ShipmentStatus = {
-    packageStatus: PackageStatus;
+    lastPackageStatus: PackageStatus;
     lastUpdated: Date;
     lastKnownLocation: string;
-    locationFromLastEvent: boolean;
+    // locationFromLastEvent: boolean;
+    lastKnownLocationDate: Date;
 };
 
 export type NormalisedEvent = {
     carrier: Carrier;
     trackingNumber: string;
     packageStatus: PackageStatus;
-    timeStamp: Date;
+    timestamp: Date;
     location?: string;
+};
+
+export type PackageInfo = {
+    latestStatus: ShipmentStatus;
+    history: Map<string, NormalisedEvent>;
 };
 

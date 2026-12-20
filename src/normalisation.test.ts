@@ -28,7 +28,7 @@ describe("normaliseEvent", () => {
                 carrier: "YUN",
                 trackingNumber: "YT100",
                 packageStatus: "PICKED_UP",
-                timeStamp: new Date("2025-12-01T12:00:00Z"),
+                timestamp: new Date("2025-12-01T12:00:00Z"),
                 location: "Shenzhen",
             });
         });
@@ -44,8 +44,8 @@ describe("normaliseEvent", () => {
         });
 
         it("treats ts as unix seconds, not milliseconds", () => {
-            expect(normaliseEvent(yunEvent({ts: 0}))?.timeStamp).toEqual(new Date(0));
-            expect(normaliseEvent(yunEvent({ts: 1}))?.timeStamp.getTime()).toBe(1000);
+            expect(normaliseEvent(yunEvent({ts: 0}))?.timestamp).toEqual(new Date(0));
+            expect(normaliseEvent(yunEvent({ts: 1}))?.timestamp.getTime()).toBe(1000);
         });
 
         it.each([NaN, Infinity, 9e15])("returns null when ts is %s (not a valid date)", (ts) => {
@@ -69,7 +69,7 @@ describe("normaliseEvent", () => {
                 carrier: "USPS",
                 trackingNumber: "9400A",
                 packageStatus: "PICKED_UP",
-                timeStamp: new Date("2026-12-02T23:30:00Z"),
+                timestamp: new Date("2026-12-02T23:30:00Z"),
                 location: "Jersey City, NJ",
             });
         });
@@ -86,7 +86,7 @@ describe("normaliseEvent", () => {
 
         it("respects the timezone offset in eventTime", () => {
             const result = normaliseEvent(uspsEvent({eventTime: "2026-12-02T23:00:00+09:00"}));
-            expect(result?.timeStamp.toISOString()).toBe("2026-12-02T14:00:00.000Z");
+            expect(result?.timestamp.toISOString()).toBe("2026-12-02T14:00:00.000Z");
         });
 
         it.each(["not a date", "", "2026-13-01T00:00:00Z"])(

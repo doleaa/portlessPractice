@@ -34,7 +34,7 @@ const normaliseUspsEvent = (givenEvent: UspsEvent): NormalisedEvent | null => {
         carrier: Carrier.USPS,
         trackingNumber: givenEvent.trackingNumber,
         packageStatus: uspsStatusMap[givenEvent.eventType],
-        timeStamp,
+        timestamp: timeStamp,
         ...(location && {location}),
     };
 };
@@ -51,7 +51,7 @@ const normaliseYunEvent = (givenEvent: YunEvent): NormalisedEvent | null => {
         carrier: Carrier.YUN,
         trackingNumber: givenEvent.waybill,
         packageStatus: yunStatusMap[givenEvent.status_code],
-        timeStamp,
+        timestamp: timeStamp,
         ...(givenEvent.location && {location: givenEvent.location}),
     };
 };
