@@ -35,6 +35,7 @@ export type PackageStatus = (typeof PackageStatus)[keyof typeof PackageStatus];
 
 export type ShipmentStatus = {
     packageStatus: PackageStatus;
+    lastUpdated: Date;
     lastKnownLocation: string;
     locationFromLastEvent: boolean;
 };

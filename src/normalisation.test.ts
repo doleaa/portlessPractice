@@ -114,6 +114,22 @@ describe("normaliseEvent", () => {
         });
     });
 
+    // Carriers can send codes our types don't know about; we can't map those, so the event is dropped.
+    describe("unknown status codes", () => {
+        // "constructor" and "toString" exist on every object, so a plain map lookup would wrongly find them.
+        const unknownCodes = ["XX", "", "pu", "RETURNED", "constructor", "toString", "__proto__"];
+
+        it.each(unknownCodes)("returns null for a Yun event with status_code %j", (code) => {
+            const event = yunEvent({status_code: code as YunEvent["status_code"]});
+            expect(normaliseEvent(event)).toBeNull();
+        });
+
+        it.each(unknownCodes)("returns null for a USPS event with eventType %j", (code) => {
+            const event = uspsEvent({eventType: code as UspsEvent["eventType"]});
+            expect(normaliseEvent(event)).toBeNull();
+        });
+    });
+
     it("returns null for an unknown carrier", () => {
         const unknown = {carrier: "dhl", id: "X1"} as unknown as RawEvent;
         expect(normaliseEvent(unknown)).toBeNull();

@@ -33,6 +33,7 @@ export function currentStatuses(events: RawEvent[]): Map<string, ShipmentStatus>
                     // Newest event for this shipment: it decides the package status.
                     returnable.set(key, {
                         packageStatus: event.packageStatus,
+                        lastUpdated: event.timeStamp,
                         lastKnownLocation: event.location ?? "",
                         locationFromLastEvent: Boolean(event.location),
                     });

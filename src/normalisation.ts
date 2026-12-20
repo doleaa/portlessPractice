@@ -22,6 +22,10 @@ const toValidDate = (value: string | number): Date | null => {
 };
 
 const normaliseUspsEvent = (givenEvent: UspsEvent): NormalisedEvent | null => {
+    if (!Object.hasOwn(uspsStatusMap, givenEvent.eventType)) {
+        return null;
+    }
+
     const timeStamp = toValidDate(givenEvent.eventTime);
     if (!timeStamp) return null;
 
@@ -36,6 +40,10 @@ const normaliseUspsEvent = (givenEvent: UspsEvent): NormalisedEvent | null => {
 };
 
 const normaliseYunEvent = (givenEvent: YunEvent): NormalisedEvent | null => {
+    if (!Object.hasOwn(yunStatusMap, givenEvent.status_code)) {
+        return null;
+    }
+
     const timeStamp = toValidDate(givenEvent.ts * 1000);
     if (!timeStamp) return null;
 
