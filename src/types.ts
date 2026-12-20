@@ -24,19 +24,25 @@ export const Carrier = {
 } as const;
 export type Carrier = (typeof Carrier)[keyof typeof Carrier];
 
-export const ShipmentStatus = {
+export const PackageStatus = {
     PICKED_UP: "PICKED_UP",
     IN_TRANSIT: "IN_TRANSIT",
     OUT_FOR_DELIVERY: "OUT_FOR_DELIVERY",
     DELIVERED: "DELIVERED",
     EXCEPTION: "EXCEPTION",
 } as const;
-export type ShipmentStatus = (typeof ShipmentStatus)[keyof typeof ShipmentStatus];
+export type PackageStatus = (typeof PackageStatus)[keyof typeof PackageStatus];
+
+export type ShipmentStatus = {
+    packageStatus: PackageStatus;
+    lastKnownLocation: string;
+    locationFromLastEvent: boolean;
+};
 
 export type NormalisedEvent = {
     carrier: Carrier;
     trackingNumber: string;
-    shipmentStatus: ShipmentStatus;
+    packageStatus: PackageStatus;
     timeStamp: Date;
     location?: string;
 };

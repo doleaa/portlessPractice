@@ -1,19 +1,19 @@
-import {Carrier, NormalisedEvent, RawEvent, ShipmentStatus, UspsEvent, YunEvent} from "./types";
+import {Carrier, NormalisedEvent, RawEvent, PackageStatus, UspsEvent, YunEvent} from "./types";
 
-const yunStatusMap: Record<YunEvent["status_code"], ShipmentStatus> = {
-    PU: ShipmentStatus.PICKED_UP,
-    IT: ShipmentStatus.IN_TRANSIT,
-    OD: ShipmentStatus.OUT_FOR_DELIVERY,
-    DL: ShipmentStatus.DELIVERED,
-    EX: ShipmentStatus.EXCEPTION,
+const yunStatusMap: Record<YunEvent["status_code"], PackageStatus> = {
+    PU: PackageStatus.PICKED_UP,
+    IT: PackageStatus.IN_TRANSIT,
+    OD: PackageStatus.OUT_FOR_DELIVERY,
+    DL: PackageStatus.DELIVERED,
+    EX: PackageStatus.EXCEPTION,
 };
 
-const uspsStatusMap: Record<UspsEvent["eventType"], ShipmentStatus> = {
-    ACCEPTED: ShipmentStatus.PICKED_UP,
-    IN_TRANSIT: ShipmentStatus.IN_TRANSIT,
-    OUT_FOR_DELIVERY: ShipmentStatus.OUT_FOR_DELIVERY,
-    DELIVERED: ShipmentStatus.DELIVERED,
-    ALERT: ShipmentStatus.EXCEPTION,
+const uspsStatusMap: Record<UspsEvent["eventType"], PackageStatus> = {
+    ACCEPTED: PackageStatus.PICKED_UP,
+    IN_TRANSIT: PackageStatus.IN_TRANSIT,
+    OUT_FOR_DELIVERY: PackageStatus.OUT_FOR_DELIVERY,
+    DELIVERED: PackageStatus.DELIVERED,
+    ALERT: PackageStatus.EXCEPTION,
 };
 
 const toValidDate = (value: string | number): Date | null => {
@@ -29,7 +29,7 @@ const normaliseUspsEvent = (givenEvent: UspsEvent): NormalisedEvent | null => {
     return {
         carrier: Carrier.USPS,
         trackingNumber: givenEvent.trackingNumber,
-        shipmentStatus: uspsStatusMap[givenEvent.eventType],
+        packageStatus: uspsStatusMap[givenEvent.eventType],
         timeStamp,
         ...(location && {location}),
     };
@@ -42,7 +42,7 @@ const normaliseYunEvent = (givenEvent: YunEvent): NormalisedEvent | null => {
     return {
         carrier: Carrier.YUN,
         trackingNumber: givenEvent.waybill,
-        shipmentStatus: yunStatusMap[givenEvent.status_code],
+        packageStatus: yunStatusMap[givenEvent.status_code],
         timeStamp,
         ...(givenEvent.location && {location: givenEvent.location}),
     };

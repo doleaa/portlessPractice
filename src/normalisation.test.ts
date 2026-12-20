@@ -27,7 +27,7 @@ describe("normaliseEvent", () => {
             expect(normaliseEvent(yunEvent())).toEqual({
                 carrier: "YUN",
                 trackingNumber: "YT100",
-                shipmentStatus: "PICKED_UP",
+                packageStatus: "PICKED_UP",
                 timeStamp: new Date("2025-12-01T12:00:00Z"),
                 location: "Shenzhen",
             });
@@ -40,7 +40,7 @@ describe("normaliseEvent", () => {
             ["DL", "DELIVERED"],
             ["EX", "EXCEPTION"],
         ] as const)("maps status %s to %s", (code, expected) => {
-            expect(normaliseEvent(yunEvent({status_code: code}))?.shipmentStatus).toBe(expected);
+            expect(normaliseEvent(yunEvent({status_code: code}))?.packageStatus).toBe(expected);
         });
 
         it("treats ts as unix seconds, not milliseconds", () => {
@@ -68,7 +68,7 @@ describe("normaliseEvent", () => {
             expect(normaliseEvent(uspsEvent())).toEqual({
                 carrier: "USPS",
                 trackingNumber: "9400A",
-                shipmentStatus: "PICKED_UP",
+                packageStatus: "PICKED_UP",
                 timeStamp: new Date("2026-12-02T23:30:00Z"),
                 location: "Jersey City, NJ",
             });
@@ -81,7 +81,7 @@ describe("normaliseEvent", () => {
             ["DELIVERED", "DELIVERED"],
             ["ALERT", "EXCEPTION"],
         ] as const)("maps eventType %s to %s", (type, expected) => {
-            expect(normaliseEvent(uspsEvent({eventType: type}))?.shipmentStatus).toBe(expected);
+            expect(normaliseEvent(uspsEvent({eventType: type}))?.packageStatus).toBe(expected);
         });
 
         it("respects the timezone offset in eventTime", () => {
