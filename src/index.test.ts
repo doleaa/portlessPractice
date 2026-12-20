@@ -23,7 +23,12 @@ describe("currentStatuses", () => {
 
     it("returns the full status of a single event", () => {
         expect(currentStatuses([yun("YT1", "PU", 100, "Shenzhen")])).toEqual(new Map([
-            ["YUN:YT1", {packageStatus: "PICKED_UP", lastKnownLocation: "Shenzhen", locationFromLastEvent: true}],
+            ["YUN:YT1", {
+                packageStatus: "PICKED_UP",
+                lastUpdated: new Date(100_000),
+                lastKnownLocation: "Shenzhen",
+                locationFromLastEvent: true,
+            }],
         ]));
     });
 
@@ -145,6 +150,27 @@ describe("currentStatuses", () => {
         });
     });
 
+    describe("lastUpdated", () => {
+        it("is the timestamp of the newest event, not the last one in the input", () => {
+            const events = [yun("YT1", "IT", 200), yun("YT1", "PU", 100)];
+            expect(currentStatuses(events).get("YUN:YT1")?.lastUpdated).toEqual(new Date(200_000));
+        });
+
+        it("keeps the newest event's time even when the location falls back to an older event", () => {
+            const events = [yun("YT1", "PU", 100, "Shenzhen"), yun("YT1", "OD", 300)];
+            expect(currentStatuses(events).get("YUN:YT1")).toMatchObject({
+                lastUpdated: new Date(300_000),
+                lastKnownLocation: "Shenzhen",
+            });
+        });
+
+        it("is the instant from a USPS eventTime, whatever its timezone offset", () => {
+            const events = [usps("9400A", "IN_TRANSIT", "2026-12-03T09:00:00-05:00")];
+            expect(currentStatuses(events).get("USPS:9400A")?.lastUpdated.toISOString())
+                .toBe("2026-12-03T14:00:00.000Z");
+        });
+    });
+
     describe("lastKnownLocation and locationFromLastEvent", () => {
         it("use the newest event's location when it has one", () => {
             const events = [
@@ -153,6 +179,7 @@ describe("currentStatuses", () => {
             ];
             expect(currentStatuses(events).get("YUN:YT1")).toEqual({
                 packageStatus: "IN_TRANSIT",
+                lastUpdated: new Date(200_000),
                 lastKnownLocation: "Hong Kong",
                 locationFromLastEvent: true,
             });
@@ -166,6 +193,7 @@ describe("currentStatuses", () => {
             ];
             expect(currentStatuses(events).get("YUN:YT1")).toEqual({
                 packageStatus: "OUT_FOR_DELIVERY",
+                lastUpdated: new Date(300_000),
                 lastKnownLocation: "Hong Kong",
                 locationFromLastEvent: false,
             });
@@ -179,6 +207,7 @@ describe("currentStatuses", () => {
             ];
             expect(currentStatuses(events).get("YUN:YT1")).toEqual({
                 packageStatus: "OUT_FOR_DELIVERY",
+                lastUpdated: new Date(300_000),
                 lastKnownLocation: "Shenzhen",
                 locationFromLastEvent: false,
             });
@@ -188,6 +217,7 @@ describe("currentStatuses", () => {
             const events = [yun("YT1", "PU", 100), yun("YT1", "IT", 200)];
             expect(currentStatuses(events).get("YUN:YT1")).toEqual({
                 packageStatus: "IN_TRANSIT",
+                lastUpdated: new Date(200_000),
                 lastKnownLocation: "",
                 locationFromLastEvent: false,
             });
@@ -197,6 +227,7 @@ describe("currentStatuses", () => {
             const events = [yun("YT1", "OD", 100, "Depot"), yun("YT1", "DL", 100, "Front door")];
             expect(currentStatuses(events).get("YUN:YT1")).toEqual({
                 packageStatus: "DELIVERED",
+                lastUpdated: new Date(100_000),
                 lastKnownLocation: "Front door",
                 locationFromLastEvent: true,
             });
