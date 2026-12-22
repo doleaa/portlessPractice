@@ -50,6 +50,13 @@ export function currentStatuses(events: RawEvent[]): Map<string, ShipmentStatus>
     return returnable;
 }
 
+
+interface HandledEventsCounts {
+    accepted: number;
+    rejected: number;
+    duplicates: number;
+}
+
 export class ShipmentApi {
     private store: Map<string, PackageInfo>;
 
@@ -69,10 +76,16 @@ export class ShipmentApi {
         return `${carrier}:${trackingNumber}`;
     }
 
-    handleEvents(events: RawEvent[]) {
+    handleEvents(events: RawEvent[]): HandledEventsCounts {
         const normalisedAndSortedEvents = events.map(normaliseEvent)
             .filter(event => event !== null)
             .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+
+        const handledEventsCounts: HandledEventsCounts = {
+            accepted: 0,
+            rejected: events.length - normalisedAndSortedEvents.length,
+            duplicates: 0,
+        };
 
         for (const event of normalisedAndSortedEvents) {
             const packageKey = this.getPackageKeyFromEvent(event);
@@ -94,6 +107,7 @@ export class ShipmentApi {
                 if (packageInfo.history.get(eventKey) === undefined) {
                     packageInfo.history.set(eventKey, event);
                 } else {
+                    handledEventsCounts.duplicates++;
                     continue;
                 }
                 const currentShipmentStatus = packageInfo.latestStatus;
@@ -124,7 +138,11 @@ export class ShipmentApi {
                     currentShipmentStatus.lastKnownLocationDate = event.timestamp;
                 }
             }
+
+            handledEventsCounts.accepted++;
         }
+
+        return handledEventsCounts
     }
 
     getShipment(carrier: Carrier, trackingNumber: string): PackageInfo | undefined {

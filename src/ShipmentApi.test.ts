@@ -384,6 +384,95 @@ describe("ShipmentApi", () => {
         });
     });
 
+    describe("handleEvents counts", () => {
+        const unknownCarrier = {carrier: "dhl", id: "X1"} as unknown as RawEvent;
+        const unknownStatus = yun("ZZ" as YunEvent["status_code"], 500);
+        const badDate = usps("DELIVERED", "not a date");
+
+        it("returns all zeros for an empty batch", () => {
+            expect(api.handleEvents([])).toEqual({accepted: 0, rejected: 0, duplicates: 0});
+        });
+
+        it("accepts every event in a clean batch, including several shipments", () => {
+            expect(api.handleEvents([
+                yun("PU", 100), yun("IT", 200), usps("ACCEPTED", "2026-12-01T00:00:00Z"),
+            ])).toEqual({accepted: 3, rejected: 0, duplicates: 0});
+        });
+
+        it("counts the first event of a new shipment as accepted", () => {
+            expect(api.handleEvents([yun("PU", 100)])).toEqual({accepted: 1, rejected: 0, duplicates: 0});
+        });
+
+        it.each([
+            ["an unknown carrier", unknownCarrier],
+            ["an unknown status", unknownStatus],
+            ["an unparseable date", badDate],
+        ])("rejects %s", (_label, event) => {
+            expect(api.handleEvents([event])).toEqual({accepted: 0, rejected: 1, duplicates: 0});
+        });
+
+        it("counts a repeat within the same batch as a duplicate", () => {
+            expect(api.handleEvents([yun("IT", 200), yun("IT", 200), yun("IT", 200)]))
+                .toEqual({accepted: 1, rejected: 0, duplicates: 2});
+        });
+
+        it("counts a replay of an earlier batch as all duplicates", () => {
+            const batch = [yun("PU", 100), yun("IT", 200)];
+            api.handleEvents(batch);
+            expect(api.handleEvents(batch)).toEqual({accepted: 0, rejected: 0, duplicates: 2});
+        });
+
+        it("counts a replay that adds a location as a duplicate, not an accept", () => {
+            api.handleEvents([yun("IT", 200)]);
+            expect(api.handleEvents([yun("IT", 200, "Hong Kong")])).toEqual({accepted: 0, rejected: 0, duplicates: 1});
+        });
+
+        it("counts the same USPS moment in a different offset as a duplicate", () => {
+            api.handleEvents([usps("IN_TRANSIT", "2026-12-03T09:00:00-05:00")]);
+            expect(api.handleEvents([usps("IN_TRANSIT", "2026-12-03T14:00:00Z")]))
+                .toEqual({accepted: 0, rejected: 0, duplicates: 1});
+        });
+
+        it("accepts an older late event even though it doesn't change the latest status", () => {
+            api.handleEvents([yun("DL", 300)]);
+            expect(api.handleEvents([yun("PU", 100)])).toEqual({accepted: 1, rejected: 0, duplicates: 0});
+        });
+
+        it("accepts a same-time event with a different status, even when it loses the tie", () => {
+            api.handleEvents([yun("DL", 100)]);
+            expect(api.handleEvents([yun("OD", 100)])).toEqual({accepted: 1, rejected: 0, duplicates: 0});
+        });
+
+        it("does not count the same tracking number on another carrier as a duplicate", () => {
+            api.handleEvents([yun("PU", 100, undefined, "SAME")]);
+            const sameMoment = usps("ACCEPTED", new Date(100_000).toISOString(), {}, "SAME");
+            expect(api.handleEvents([sameMoment])).toEqual({accepted: 1, rejected: 0, duplicates: 0});
+        });
+
+        it("adds up to the batch size in a mixed batch", () => {
+            api.handleEvents([yun("PU", 100)]);
+            const batch = [
+                yun("PU", 100),          // duplicate of the earlier batch
+                yun("IT", 200),          // accepted
+                yun("IT", 200),          // duplicate within this batch
+                unknownCarrier,          // rejected
+                unknownStatus,           // rejected
+                badDate,                 // rejected
+                usps("ACCEPTED", "2026-12-01T00:00:00Z"), // accepted
+            ];
+            const counts = api.handleEvents(batch);
+            expect(counts).toEqual({accepted: 2, rejected: 3, duplicates: 2});
+            expect(counts.accepted + counts.rejected + counts.duplicates).toBe(batch.length);
+        });
+
+        it("rejects without creating a shipment or touching an existing one", () => {
+            api.handleEvents([yun("PU", 100)]);
+            api.handleEvents([unknownStatus, badDate]);
+            expect(historyOf()).toHaveLength(1);
+            expect(api.getShipment("USPS", "9400A")).toBeUndefined();
+        });
+    });
+
     it("does not mutate the input array", () => {
         const events = [yun("DL", 300), yun("PU", 100), yun("IT", 200)];
         const snapshot = structuredClone(events);
